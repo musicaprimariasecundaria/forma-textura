@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MusicLab: Forma y Textura</title>
+    
+    <!-- Fuentes -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Fredoka', 'sans-serif'],
+            },
+            colors: {
+              music: {
+                primary: '#6366f1', // Indigo
+                secondary: '#ec4899', // Pink
+                accent: '#fbbf24', // Amber
+                background: '#f0fdfa', // Teal-50
+                surface: '#ffffff',
+              }
+            },
+            animation: {
+              'bounce-slow': 'bounce 3s infinite',
+              'wiggle': 'wiggle 1s ease-in-out infinite',
+            },
+            keyframes: {
+              wiggle: {
+                '0%, 100%': { transform: 'rotate(-3deg)' },
+                '50%': { transform: 'rotate(3deg)' },
+              }
+            }
+          }
+        }
+      }
+    </script>
+
+    <!-- React & ReactDOM & Babel -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "lucide-react": "https://aistudiocdn.com/lucide-react@^0.555.0"
+  }
+}
+</script>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased selection:bg-pink-200">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- ENUMS & TYPES MOCK ---
+        const AppMode = {
+            MENU: 'MENU',
+            TEXTURE: 'TEXTURE',
+            FORM: 'FORM',
+        };
+
+        const TextureType = {
+            MONOPHONIC: 'MONOPHONIC',
+            HOMOPHONIC: 'HOMOPHONIC',
+            POLYPHONIC: 'POLYPHONIC',
+            ACCOMPANIED: 'ACCOMPANIED',
+        };
+
+        const FormType = {
+            STROPHIC: 'STROPHIC',
+            BINARY: 'BINARY',
+            TERNARY: 'TERNARY',
+            RONDO: 'RONDO',
+        };
+
+        // --- ICONS (Lucide Replacements) ---
+        const IconBase = ({ children, className }) => (
+            <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                width="24" 
+                height="24" 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth="2" 
+                strokeLinecap="round" 
+                strokeLinejoin="round" 
+                className={className}
+            >
+                {children}
+            </svg>
+        );
+
+        const ArrowLeft = (props) => <IconBase {...props}><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></IconBase>;
+        const Home = (props) => <IconBase {...props}><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></IconBase>;
+        const Layers = (props) => <IconBase {...props}><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></IconBase>;
+        const Cuboid = (props) => <IconBase {...props}><path d="m21.12 6.4-6.05-4.06a2 2 0 0 0-2.17-.05L2.95 8.41a2 2 0 0 0-.95 1.7v5.36a2 2 0 0 0 .95 1.7l9.95 6.12a2 2 0 0 0 2.17.05l6.05-4.07a2 2 0 0 0 1.15-1.68V7.95a2 2 0 0 0-1.15-1.55Z"/><path d="m10 21.03 4.87-3.26a2 2 0 0 0 1-1.68l-5.43-9.03a2 2 0 0 0-1-1.68L4.35 2.1"/><path d="m10 21.03 4.87-3.26a2 2 0 0 0 1-1.68l-5.43-9.03a2 2 0 0 0-1-1.68L4.35 2.1"/></IconBase>;
+        const Info = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></IconBase>;
+        const Volume2 = (props) => <IconBase {...props}><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></IconBase>;
+        const CheckCircle2 = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></IconBase>;
+        const CheckCircle = (props) => <IconBase {...props}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></IconBase>;
+        const XCircle = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></IconBase>;
+        const RefreshCcw = (props) => <IconBase {...props}><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></IconBase>;
+        const Play = (props) => <IconBase {...props}><polygon points="5 3 19 12 5 21 5 3"/></IconBase>;
+
+        // --- CONSTANTS ---
+        const TEXTURE_DATA = [
+          {
+            id: TextureType.MONOPHONIC,
+            title: "Monofónica",
+            description: "Una sola línea melódica, sin acompañamiento. Como un solista cantando solo.",
+            analogy: "Cocina: Un plato con un solo ingrediente puro.",
+            color: "bg-blue-400"
+          },
+          {
+            id: TextureType.HOMOPHONIC,
+            title: "Homofónica",
+            description: "Varias melodías con distinta altura pero el mismo ritmo. Se mueven como un bloque.",
+            analogy: "Imagen: Varias líneas paralelas ondulando juntas.",
+            color: "bg-green-400"
+          },
+          {
+            id: TextureType.POLYPHONIC,
+            title: "Polifónica",
+            description: "Varias melodías independientes que suenan a la vez y se entrelazan.",
+            analogy: "Tejido: Hilos de diferentes colores que se cruzan para formar una tela compleja.",
+            color: "bg-purple-400"
+          },
+          {
+            id: TextureType.ACCOMPANIED,
+            title: "Melodía Acompañada",
+            description: "Una melodía principal destaca sobre un fondo de acompañamiento (acordes).",
+            analogy: "Concierto: Un cantante famoso (James Hetfield) con su banda detrás.",
+            color: "bg-orange-400"
+          }
+        ];
+
+        const FORM_CHALLENGES = [
+          {
+            id: FormType.STROPHIC,
+            title: "Forma Estrófica",
+            description: "Una frase o sección musical que se repite una y otra vez sin cambios en la melodía.",
+            pattern: ['A', 'A', 'A'],
+            colors: ['bg-red-500', 'bg-red-500', 'bg-red-500']
+          },
+          {
+            id: FormType.BINARY,
+            title: "Forma Binaria",
+            description: "Dos secciones musicales diferentes que contrastan entre sí.",
+            pattern: ['A', 'B'],
+            colors: ['bg-red-500', 'bg-blue-500']
+          },
+          {
+            id: FormType.TERNARY,
+            title: "Forma Ternaria",
+            description: "Tres secciones: Exposición de una idea, una parte central que contrasta, y una re-exposición final.",
+            pattern: ['A', 'B', 'A'],
+            colors: ['bg-red-500', 'bg-blue-500', 'bg-red-500']
+          },
+          {
+            id: FormType.RONDO,
+            title: "Rondó",
+            description: "Alternancia de un estribillo principal con otras secciones diferentes, volviendo siempre al estribillo.",
+            pattern: ['A', 'B', 'A', 'C', 'A'],
+            colors: ['bg-red-500', 'bg-blue-500', 'bg-red-500', 'bg-green-500', 'bg-red-500']
+          }
+        ];
+
+        // --- COMPONENTS ---
+
+        // UI Button
+        const Button = ({ 
+          children, 
+          variant = 'primary', 
+          size = 'md', 
+          className = '', 
+          ...props 
+        }) => {
+          const baseStyles = "font-bold rounded-2xl transition-all duration-200 transform hover:scale-105 active:scale-95 shadow-lg flex items-center justify-center gap-2";
+          
+          const variants = {
+            primary: "bg-music-primary text-white hover:bg-indigo-600 border-b-4 border-indigo-800",
+            secondary: "bg-music-secondary text-white hover:bg-pink-600 border-b-4 border-pink-800",
+            accent: "bg-music-accent text-slate-900 hover:bg-amber-500 border-b-4 border-amber-600",
+            outline: "bg-white text-slate-600 border-2 border-slate-300 hover:bg-slate-50"
+          };
+
+          const sizes = {
+            sm: "px-3 py-1 text-sm",
+            md: "px-6 py-3 text-lg",
+            lg: "px-8 py-4 text-xl",
+            xl: "px-10 py-6 text-3xl"
+          };
+
+          return (
+            <button 
+              className={`${baseStyles} ${variants[variant]} ${sizes[size]} ${className}`}
+              {...props}
+            >
+              {children}
+            </button>
+          );
+        };
+
+        // Visualizer
+        const Visualizer = ({ type, animate = true }) => {
+          const animationClass = animate ? "animate-pulse" : "";
+
+          const generateWave = (yOffset, amplitude, frequency, phase, color) => {
+            const points = [];
+            for (let x = 0; x <= 300; x += 10) {
+              const y = yOffset + Math.sin((x + phase) * frequency) * amplitude;
+              points.push(`${x},${y}`);
+            }
+            return <polyline points={points.join(' ')} fill="none" stroke={color} strokeWidth="4" className={animate ? "animate-dash" : ""} />;
+          };
+
+          const renderContent = () => {
+            switch (type) {
+              case TextureType.MONOPHONIC:
+                return (
+                  <>
+                    {generateWave(75, 20, 0.05, 0, '#6366f1')}
+                    <text x="150" y="130" textAnchor="middle" fill="#64748b" className="text-sm font-bold">Una sola melodía</text>
+                  </>
+                );
+
+              case TextureType.HOMOPHONIC:
+                return (
+                  <>
+                    {generateWave(50, 15, 0.05, 0, '#ec4899')}
+                    {generateWave(80, 15, 0.05, 0, '#ec4899')}
+                    {generateWave(110, 15, 0.05, 0, '#ec4899')}
+                    <text x="150" y="145" textAnchor="middle" fill="#64748b" className="text-sm font-bold">Mismo ritmo, distinta altura</text>
+                  </>
+                );
+
+              case TextureType.POLYPHONIC:
+                return (
+                  <>
+                    {generateWave(60, 25, 0.04, 0, '#ef4444')}
+                    {generateWave(80, 25, 0.06, 50, '#3b82f6')}
+                    {generateWave(90, 20, 0.03, 100, '#22c55e')}
+                    <text x="150" y="145" textAnchor="middle" fill="#64748b" className="text-sm font-bold">Melodías independientes</text>
+                  </>
+                );
+
+              case TextureType.ACCOMPANIED:
+                return (
+                  <>
+                    {generateWave(40, 20, 0.05, 0, '#f59e0b')}
+                    <rect x="20" y="80" width="40" height="40" fill="#94a3b8" rx="4" />
+                    <rect x="80" y="80" width="40" height="40" fill="#94a3b8" rx="4" />
+                    <rect x="140" y="80" width="40" height="40" fill="#94a3b8" rx="4" />
+                    <rect x="200" y="80" width="40" height="40" fill="#94a3b8" rx="4" />
+                    <text x="150" y="145" textAnchor="middle" fill="#64748b" className="text-sm font-bold">Melodía + Acompañamiento</text>
+                  </>
+                );
+              default:
+                return null;
+            }
+          };
+
+          return (
+            <div className={`w-full bg-white rounded-xl shadow-inner border-2 border-slate-100 p-4 ${animationClass}`}>
+              <svg viewBox="0 0 300 150" className="w-full h-full">
+                {renderContent()}
+              </svg>
+            </div>
+          );
+        };
+
+        // Texture Section
+        const TextureSection = () => {
+          const [activeTexture, setActiveTexture] = useState(null);
+          const [quizMode, setQuizMode] = useState(false);
+          const [quizTarget, setQuizTarget] = useState(null);
+          const [feedback, setFeedback] = useState(null);
+
+          const startQuiz = () => {
+            setQuizMode(true);
+            setFeedback(null);
+            const randomTexture = getNextTexture(null);
+            setQuizTarget(randomTexture);
+          };
+
+          const getNextTexture = (current) => {
+            let candidates = TEXTURE_DATA.filter(t => t.id !== current);
+            if (candidates.length === 0) candidates = TEXTURE_DATA;
+            const random = candidates[Math.floor(Math.random() * candidates.length)];
+            return random.id;
+          }
+
+          const handleQuizAnswer = (type) => {
+            if (type === quizTarget) {
+              setFeedback('correct');
+              setTimeout(() => {
+                setFeedback(null);
+                if (quizTarget) {
+                    const next = getNextTexture(quizTarget);
+                    setQuizTarget(next);
+                }
+              }, 1500);
+            } else {
+              setFeedback('incorrect');
+              setTimeout(() => setFeedback(null), 1000);
+            }
+          };
+
+          return (
+            <div className="flex flex-col h-full gap-4">
+              <div className="flex justify-center gap-4 bg-white/50 p-2 rounded-2xl mx-auto w-fit shadow-sm shrink-0">
+                <button
+                  onClick={() => setQuizMode(false)}
+                  className={`px-6 py-2 md:px-8 md:py-3 rounded-xl font-bold transition-all text-base md:text-lg ${!quizMode ? 'bg-music-primary text-white shadow-md transform scale-105' : 'text-slate-500 hover:bg-white/80'}`}
+                >
+                  Explorar
+                </button>
+                <button
+                  onClick={startQuiz}
+                  className={`px-6 py-2 md:px-8 md:py-3 rounded-xl font-bold transition-all text-base md:text-lg ${quizMode ? 'bg-music-accent text-slate-900 shadow-md transform scale-105' : 'text-slate-500 hover:bg-white/80'}`}
+                >
+                  ¡Adivina la Textura!
+                </button>
+              </div>
+
+              {!quizMode && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 h-full overflow-hidden pb-2">
+                  <div className="flex flex-col gap-3 overflow-y-auto pr-2">
+                    {TEXTURE_DATA.map((texture) => (
+                      <button
+                        key={texture.id}
+                        onClick={() => setActiveTexture(texture.id)}
+                        className={`w-full text-left p-6 rounded-3xl transition-all duration-300 border-l-8 shadow-md flex items-center justify-between group cursor-pointer relative overflow-hidden shrink-0
+                          ${activeTexture === texture.id 
+                            ? 'bg-white scale-[1.01] border-music-primary ring-4 ring-music-primary/10 z-10' 
+                            : 'bg-white/70 border-transparent hover:bg-white hover:scale-[1.01] hover:shadow-lg'
+                          }`}
+                      >
+                        <div className="relative z-10">
+                          <h3 className={`text-xl md:text-2xl font-black mb-1 transition-colors ${activeTexture === texture.id ? 'text-music-primary' : 'text-slate-700 group-hover:text-music-primary'}`}>
+                              {texture.title}
+                          </h3>
+                          <p className="text-slate-500 text-sm md:text-base hidden md:block font-medium">{texture.analogy}</p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="bg-white rounded-[2rem] p-6 shadow-xl flex flex-col items-center justify-center text-center relative border-8 border-slate-50 overflow-hidden">
+                    {activeTexture ? (
+                      <div className="w-full max-w-md animate-in fade-in zoom-in duration-300 flex flex-col h-full justify-center">
+                        <div className="mb-6 transform transition-transform duration-500 hover:scale-105 bg-slate-50 rounded-2xl p-4 border border-slate-100 shadow-inner w-full aspect-[2/1] flex items-center justify-center">
+                           <div className="w-full h-full">
+                               <Visualizer type={activeTexture} animate={true} />
+                           </div>
+                        </div>
+                        
+                        <h2 className="text-3xl font-black text-music-primary mb-4 tracking-tight">
+                          {TEXTURE_DATA.find(t => t.id === activeTexture)?.title}
+                        </h2>
+                        
+                        <p className="text-lg text-slate-600 mb-6 leading-relaxed font-medium">
+                          {TEXTURE_DATA.find(t => t.id === activeTexture)?.description}
+                        </p>
+
+                        <div className="bg-amber-50 p-4 rounded-2xl border-l-8 border-amber-400 flex items-start gap-4 text-left shadow-sm mt-auto">
+                            <Info className="w-6 h-6 text-amber-500 shrink-0 mt-0.5"/>
+                            <p className="text-slate-700 text-base">
+                                <span className="font-black text-amber-600 uppercase tracking-wide text-xs block mb-1">Analogía</span>
+                                {TEXTURE_DATA.find(t => t.id === activeTexture)?.analogy}
+                            </p>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-slate-400 flex flex-col items-center justify-center h-full opacity-60">
+                        <div className="w-24 h-24 rounded-full bg-slate-100 flex items-center justify-center mb-6 animate-pulse">
+                            <Volume2 className="w-12 h-12 text-slate-300" />
+                        </div>
+                        <p className="text-xl font-bold">Selecciona una textura</p>
+                        <p className="text-base">para ver los detalles</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {quizMode && quizTarget && (
+                <div className="flex flex-col items-center justify-between h-full max-w-4xl mx-auto w-full py-1 gap-4">
+                   <div className="bg-white p-4 rounded-[2rem] shadow-xl w-full text-center relative overflow-hidden flex-1 flex flex-col justify-center border-4 border-slate-100 min-h-0">
+                      {feedback === 'correct' && (
+                          <div className="absolute inset-0 bg-green-100/95 z-20 flex flex-col items-center justify-center animate-in fade-in zoom-in duration-300 backdrop-blur-sm">
+                              <div className="bg-white rounded-full p-6 shadow-lg mb-4 animate-bounce">
+                                <CheckCircle2 className="w-16 h-16 text-green-500" />
+                              </div>
+                              <h2 className="text-4xl font-black text-green-600 tracking-tight">¡CORRECTO!</h2>
+                          </div>
+                      )}
+                       {feedback === 'incorrect' && (
+                          <div className="absolute inset-0 bg-red-100/95 z-20 flex flex-col items-center justify-center animate-in fade-in zoom-in duration-300 backdrop-blur-sm">
+                              <div className="bg-white rounded-full p-6 shadow-lg mb-4 animate-wiggle">
+                                <XCircle className="w-16 h-16 text-red-500" />
+                              </div>
+                              <h2 className="text-4xl font-black text-red-600 tracking-tight">¡INTÉNTALO!</h2>
+                          </div>
+                      )}
+
+                      <h2 className="text-base md:text-lg font-black text-slate-300 mb-2 uppercase tracking-widest">¿Qué textura es esta?</h2>
+                      
+                      <div className="w-full h-full flex items-center justify-center">
+                          <div className="w-full max-w-lg aspect-[2/1] bg-slate-50 rounded-2xl p-2 md:p-4 shadow-inner border border-slate-100">
+                             <div className="w-full h-full">
+                                <Visualizer type={quizTarget} animate={true} />
+                             </div>
+                          </div>
+                      </div>
+                   </div>
+
+                   <div className="grid grid-cols-2 gap-3 w-full shrink-0">
+                      {TEXTURE_DATA.map((t) => (
+                          <button
+                            key={t.id}
+                            onClick={() => handleQuizAnswer(t.id)}
+                            className="group relative bg-white hover:bg-indigo-50 border-b-4 border-slate-200 hover:border-indigo-400 active:border-b-0 active:translate-y-1 transition-all duration-150 p-2 md:p-3 rounded-2xl text-lg md:text-xl font-black text-slate-700 shadow-md w-full min-h-[80px] md:min-h-[100px] flex items-center justify-center cursor-pointer select-none overflow-hidden touch-manipulation"
+                          >
+                              <span className="relative z-10 group-hover:scale-105 transition-transform duration-200 leading-tight px-2">{t.title}</span>
+                              <div className="absolute inset-0 bg-indigo-50 opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
+                          </button>
+                      ))}
+                   </div>
+                </div>
+              )}
+            </div>
+          );
+        };
+
+        // Form Section
+        const FormSection = () => {
+          const [selectedFormId, setSelectedFormId] = useState(FormType.BINARY);
+          const [userPattern, setUserPattern] = useState([]);
+          const [completed, setCompleted] = useState(false);
+          const [errorShake, setErrorShake] = useState(false);
+          
+          const currentChallenge = FORM_CHALLENGES.find(f => f.id === selectedFormId);
+
+          useEffect(() => {
+            setUserPattern([]);
+            setCompleted(false);
+            setErrorShake(false);
+          }, [selectedFormId]);
+
+          const addToPattern = (part) => {
+            if (completed) return;
+            setUserPattern([...userPattern, part]);
+            setErrorShake(false);
+          };
+
+          const removeLast = () => {
+            if (completed || userPattern.length === 0) return;
+            setUserPattern(userPattern.slice(0, -1));
+          };
+
+          const resetPattern = () => {
+            setUserPattern([]);
+            setCompleted(false);
+            setErrorShake(false);
+          };
+
+          const normalizePattern = (p) => {
+            return p.reduce((acc, curr) => {
+              if (acc.length === 0 || acc[acc.length - 1] !== curr) {
+                acc.push(curr);
+              }
+              return acc;
+            }, []);
+          };
+
+          const checkAnswer = () => {
+            if (userPattern.length === 0) return;
+
+            const normalizedUser = normalizePattern(userPattern);
+            const normalizedTarget = normalizePattern(currentChallenge.pattern);
+
+            let isCorrect = false;
+
+            if (JSON.stringify(normalizedUser) === JSON.stringify(normalizedTarget)) {
+              isCorrect = true;
+            }
+            // Allow repeating binary (AABBAABB -> ABAB)
+            else if (selectedFormId === FormType.BINARY) {
+                // If it's a multiple of 2 length and perfectly alternating A and B
+                // e.g. ABAB is valid
+                const isRepeatingBinary = normalizedUser.length >= 2 && 
+                                          normalizedUser.length % 2 === 0 && 
+                                          normalizedUser.every((val, i) => val === (i % 2 === 0 ? 'A' : 'B'));
+                if (isRepeatingBinary) isCorrect = true;
+            }
+            // Extended Rondo
+            else if (selectedFormId === FormType.RONDO) {
+              const isLongEnough = normalizedUser.length >= 5;
+              const isAlternatingA = normalizedUser.every((val, index) => {
+                if (index % 2 === 0) return val === 'A';
+                return val !== 'A';
+              });
+
+              if (isLongEnough && isAlternatingA) {
+                isCorrect = true;
+              }
+            }
+
+            if (isCorrect) {
+              setCompleted(true);
+              setErrorShake(false);
+            } else {
+              setErrorShake(true);
+              setTimeout(() => setErrorShake(false), 500);
+            }
+          };
+
+          const getBlockColor = (letter) => {
+            if (letter === 'A') return 'bg-red-500 border-red-700';
+            if (letter === 'B') return 'bg-blue-500 border-blue-700';
+            if (letter === 'C') return 'bg-green-500 border-green-700';
+            if (letter === 'D') return 'bg-yellow-500 border-yellow-700';
+            return 'bg-gray-400';
+          };
+
+          return (
+            <div className="flex flex-col h-full">
+              <div className="flex flex-wrap justify-center gap-3 mb-6 px-4 relative z-30">
+                {FORM_CHALLENGES.map((form) => (
+                  <button
+                    key={form.id}
+                    onClick={() => setSelectedFormId(form.id)}
+                    className={`px-6 py-4 rounded-2xl font-bold text-sm md:text-base transition-all duration-200 shadow-sm border-b-4 flex-grow md:flex-grow-0 relative z-20 cursor-pointer select-none touch-manipulation ${
+                      selectedFormId === form.id 
+                      ? 'bg-music-secondary text-white border-pink-700 transform -translate-y-1' 
+                      : 'bg-white text-slate-500 border-slate-200 hover:bg-pink-50 hover:text-pink-600'
+                    }`}
+                  >
+                    {form.title}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex-1 flex flex-col md:flex-row gap-8 min-h-0">
+                <div className="md:w-1/3 flex flex-col gap-6">
+                  <div className="bg-white p-6 rounded-3xl shadow-lg border-2 border-pink-100 flex-shrink-0">
+                    <h2 className="text-2xl font-black text-music-secondary mb-2">{currentChallenge.title}</h2>
+                    <p className="text-slate-600 mb-4">{currentChallenge.description}</p>
+                    <div className="bg-slate-100 rounded-xl p-4 border border-slate-200">
+                       <div className="flex items-center gap-2 mb-2">
+                         <span className="text-xs uppercase font-bold text-slate-400 tracking-wider">Objetivo:</span>
+                       </div>
+                       <p className="text-slate-600 font-medium">Construye la estructura correcta.</p>
+                       <p className="text-xs text-slate-400 mt-1 italic">
+                         Consejo: puedes repetir secciones para construir la forma requerida
+                       </p>
+                    </div>
+                  </div>
+
+                  <div className="bg-gradient-to-br from-indigo-500 to-purple-600 rounded-3xl p-6 shadow-xl text-white flex-1 flex flex-col items-center justify-center min-h-[200px]">
+                     <h3 className="font-bold text-lg mb-4 opacity-90">Constructor</h3>
+                     <div className="grid grid-cols-2 gap-4 w-full">
+                        {['A', 'B', 'C', 'D'].map((letter) => (
+                          <button
+                            key={letter}
+                            onClick={() => addToPattern(letter)}
+                            disabled={completed}
+                            className={`h-16 md:h-20 rounded-2xl text-3xl font-black shadow-lg transform transition-all active:scale-95 border-b-4 touch-manipulation cursor-pointer 
+                                ${getBlockColor(letter)} 
+                                ${completed ? 'opacity-50 cursor-not-allowed' : 'hover:-translate-y-1'}
+                            `}
+                          >
+                            {letter}
+                          </button>
+                        ))}
+                     </div>
+                     <div className="flex gap-2 mt-4 w-full">
+                        <button onClick={removeLast} disabled={userPattern.length === 0 || completed} className="flex-1 py-2 bg-white/10 hover:bg-white/20 rounded-xl text-sm font-bold transition-colors disabled:opacity-30 cursor-pointer">
+                          Deshacer
+                        </button>
+                     </div>
+                  </div>
+                </div>
+
+                <div className="md:w-2/3 bg-slate-200/50 rounded-[2rem] border-4 border-dashed border-slate-300 p-4 md:p-8 flex flex-col items-center justify-between relative overflow-hidden flex-1">
+                  
+                  {completed && (
+                    <div className="absolute inset-0 bg-white/90 z-20 flex flex-col items-center justify-center animate-in fade-in duration-500 rounded-[1.8rem]">
+                      <div className="text-6xl mb-4 animate-bounce">🎉</div>
+                      <h2 className="text-4xl font-black text-music-secondary mb-2">¡Correcto!</h2>
+                      <p className="text-slate-500 font-bold text-lg text-center px-4">Has construido una estructura {currentChallenge.title} válida</p>
+                      <Button onClick={resetPattern} className="mt-6" variant="primary">
+                         <RefreshCcw className="w-5 h-5" /> Repetir
+                      </Button>
+                    </div>
+                  )}
+
+                  <div className="flex-1 flex items-center justify-center w-full overflow-y-auto py-8">
+                    <div className={`flex flex-wrap items-center justify-center gap-2 md:gap-4 w-full ${errorShake ? 'animate-wiggle' : ''}`}>
+                      {userPattern.length === 0 && !completed && (
+                        <div className="text-slate-400 font-medium flex items-center gap-2 animate-pulse">
+                          <Play className="w-5 h-5" />
+                          Empieza a añadir bloques...
+                        </div>
+                      )}
+                      
+                      {userPattern.map((part, index) => (
+                        <div 
+                            key={index} 
+                            className={`w-16 h-16 md:w-20 md:h-20 rounded-2xl flex items-center justify-center text-4xl font-black text-white shadow-xl animate-in zoom-in slide-in-from-bottom-4 duration-300 ${getBlockColor(part)}`}
+                        >
+                          {part}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex gap-4 z-10 w-full justify-center pt-4 border-t-2 border-slate-200/50">
+                     <Button onClick={resetPattern} variant="outline" size="md" disabled={userPattern.length === 0}>
+                       <RefreshCcw className="w-5 h-5" /> Reiniciar
+                     </Button>
+                     
+                     <Button 
+                        onClick={checkAnswer} 
+                        variant="primary" 
+                        size="lg" 
+                        className="shadow-xl"
+                        disabled={userPattern.length === 0 || completed}
+                     >
+                       <CheckCircle className="w-6 h-6" /> COMPROBAR
+                     </Button>
+                  </div>
+
+                  <div className="absolute top-0 left-0 w-full h-full opacity-5 pointer-events-none">
+                     <div className="absolute top-10 left-10 text-9xl">A</div>
+                     <div className="absolute bottom-10 right-10 text-9xl">B</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        // Main Menu
+        const MainMenu = ({ onSelectMode }) => {
+          return (
+            <div className="flex flex-col items-center justify-center h-full animate-in fade-in slide-in-from-bottom-8 duration-700">
+              <div className="text-center mb-12">
+                <h1 className="text-6xl md:text-8xl font-black text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 mb-4 drop-shadow-sm">
+                  MusicLab
+                </h1>
+                <p className="text-xl md:text-3xl text-slate-500 font-medium font-sans">
+                  ¿Qué sabes sobre la textura y la forma musical?
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-4xl px-4">
+                <button
+                  onClick={() => onSelectMode(AppMode.TEXTURE)}
+                  className="group relative bg-white rounded-[2.5rem] p-8 md:p-12 shadow-xl hover:shadow-2xl transition-all duration-300 hover:-translate-y-2 border-4 border-transparent hover:border-indigo-100 text-left overflow-hidden w-full"
+                >
+                  <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-50 rounded-full -mr-16 -mt-16 group-hover:scale-110 transition-transform duration-500"></div>
+                  <div className="relative z-10">
+                    <div className="w-20 h-20 bg-indigo-100 rounded-3xl flex items-center justify-center mb-6 text-indigo-600 group-hover:rotate-6 transition-transform">
+                       <Layers className="w-10 h-10" />
+                    </div>
+                    <h2 className="text-4xl font-bold text-slate-800 mb-3 group-hover:text-indigo-600 transition-colors">Textura</h2>
+                    <p className="text-slate-500 text-lg leading-relaxed">
+                      Descubre cómo se entrelazan las melodías. Monofonía, Polifonía y más.
+                    </p>
+                  </div>
+                </button>
+
+                <button
+                  onClick={() => onSelectMode(AppMode.FORM)}
+                  className="group relative bg-white rounded-[2.5rem] p-8 md:p-12 shadow-xl hover:shadow-2xl transition-all duration-300 hover:-translate-y-2 border-4 border-transparent hover:border-pink-100 text-left overflow-hidden w-full"
+                >
+                  <div className="absolute top-0 right-0 w-64 h-64 bg-pink-50 rounded-full -mr-16 -mt-16 group-hover:scale-110 transition-transform duration-500"></div>
+                  <div className="relative z-10">
+                    <div className="w-20 h-20 bg-pink-100 rounded-3xl flex items-center justify-center mb-6 text-pink-600 group-hover:rotate-6 transition-transform">
+                       <Cuboid className="w-10 h-10" />
+                    </div>
+                    <h2 className="text-4xl font-bold text-slate-800 mb-3 group-hover:text-pink-600 transition-colors">Forma</h2>
+                    <p className="text-slate-500 text-lg leading-relaxed">
+                      Construye la estructura de la música. Formas Binaria, Ternaria y Rondó.
+                    </p>
+                  </div>
+                </button>
+              </div>
+              
+              <footer className="mt-16 text-slate-400 text-sm font-medium">
+                Diseñado para pizarra digital
+              </footer>
+            </div>
+          );
+        };
+
+        // App Component
+        const App = () => {
+          const [mode, setMode] = useState(AppMode.MENU);
+
+          const renderContent = () => {
+            switch (mode) {
+              case AppMode.TEXTURE:
+                return <TextureSection />;
+              case AppMode.FORM:
+                return <FormSection />;
+              default:
+                return <MainMenu onSelectMode={setMode} />;
+            }
+          };
+
+          const getHeaderColor = () => {
+            if (mode === AppMode.TEXTURE) return 'text-indigo-600';
+            if (mode === AppMode.FORM) return 'text-pink-600';
+            return 'text-slate-800';
+          };
+
+          const getTitle = () => {
+             if (mode === AppMode.TEXTURE) return 'Textura Musical';
+             if (mode === AppMode.FORM) return 'Forma Musical';
+             return '';
+          };
+
+          return (
+            <div className="min-h-screen bg-slate-50 relative overflow-hidden font-sans">
+              <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-blue-200/20 rounded-full blur-3xl animate-pulse"></div>
+              <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-pink-200/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }}></div>
+
+              {mode !== AppMode.MENU && (
+                <header className="fixed top-0 left-0 right-0 p-4 md:p-6 flex items-center justify-between z-50 bg-white/80 backdrop-blur-md shadow-sm border-b border-slate-100 transition-all">
+                  <div className="flex items-center gap-4">
+                    <button 
+                      onClick={() => setMode(AppMode.MENU)}
+                      className="p-3 rounded-xl hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition-colors"
+                      aria-label="Volver al menú"
+                    >
+                      <ArrowLeft className="w-8 h-8" />
+                    </button>
+                    <h1 className={`text-2xl md:text-3xl font-black ${getHeaderColor()}`}>
+                      {getTitle()}
+                    </h1>
+                  </div>
+                  
+                  <button 
+                    onClick={() => setMode(AppMode.MENU)}
+                    className="flex items-center gap-2 px-4 py-2 bg-slate-100 rounded-xl hover:bg-slate-200 transition-colors font-bold text-slate-600"
+                  >
+                    <Home className="w-5 h-5" />
+                    <span className="hidden md:inline">Inicio</span>
+                  </button>
+                </header>
+              )}
+
+              <main className={`w-full h-screen relative z-10 ${mode !== AppMode.MENU ? 'pt-24 pb-4 px-4 md:px-8' : 'p-4'}`}>
+                <div className="max-w-7xl mx-auto h-full">
+                  {renderContent()}
+                </div>
+              </main>
+            </div>
+          );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
